@@ -6,6 +6,7 @@ No test here invokes or authenticates an Atto guest compiler/runtime.
 import argparse
 import json
 import math
+from fractions import Fraction
 from pathlib import Path
 import re
 import sys
@@ -31,15 +32,20 @@ def _reject_constant(value):
 
 def read_json(path):
     path = Path(path)
-    if path.stat().st_size > MAX_JSON_BYTES:
+    with path.open("rb") as stream:
+        raw = stream.read(MAX_JSON_BYTES + 1)
+    if len(raw) > MAX_JSON_BYTES:
         raise ValueError("JSON file exceeds 1 MiB")
-    return json.loads(path.read_text(encoding="utf-8"),
-                      object_pairs_hook=_no_duplicates,
-                      parse_constant=_reject_constant)
+    try:
+        return json.loads(raw.decode("utf-8"), object_pairs_hook=_no_duplicates,
+                          parse_constant=_reject_constant)
+    except RecursionError as exc:
+        raise ValueError("JSON nesting exceeds parser limit") from exc
 
 
 def _check_number(value, name):
-    if type(value) not in (int, float) or not math.isfinite(value):
+    if not ((type(value) is int and value.bit_length() <= 1024) or
+            (type(value) is float and math.isfinite(value))):
         raise ValueError(f"{name}: expected finite JSON number")
     return value
 
@@ -55,12 +61,13 @@ def _compare(expected, actual, abs_tol, rel_tol, path, depth=0):
         return
     left = _check_number(expected, path + " expected")
     right = _check_number(actual, path + " actual")
-    if not math.isclose(left, right, abs_tol=abs_tol, rel_tol=rel_tol):
+    a, b = Fraction(left), Fraction(right)
+    if abs(a - b) > max(Fraction(abs_tol), Fraction(rel_tol) * max(abs(a), abs(b))):
         raise ValueError(f"{path}: numeric mismatch")
 
 
 def validate(fixtures, receipt):
-    if type(fixtures) is not dict or fixtures.get("schema_version") != 1:
+    if type(fixtures) is not dict or type(fixtures.get("schema_version")) is not int or fixtures["schema_version"] != 1:
         raise ValueError("unsupported fixture schema")
     cases = fixtures.get("cases")
     if type(cases) is not list or not (1 <= len(cases) <= MAX_CASES):
@@ -86,7 +93,7 @@ def validate(fixtures, receipt):
         raise ValueError("malformed or extended receipt fields")
     if type(receipt["schema_version"]) is not int or receipt["schema_version"] != 1:
         raise ValueError("unsupported receipt schema")
-    if receipt["backend"] not in BACKENDS:
+    if type(receipt["backend"]) is not str or receipt["backend"] not in BACKENDS:
         raise ValueError("unknown backend identifier")
     sha = receipt["source_sha"]
     if type(sha) is not str or not re.fullmatch(r"[0-9a-f]{40}", sha):

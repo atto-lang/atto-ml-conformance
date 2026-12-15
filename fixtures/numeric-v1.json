@@ -106,6 +106,94 @@
       "expected": 0.875,
       "abs_tol": 0,
       "rel_tol": 0
+    },
+    {
+      "id": "frozen-dense-relu-a",
+      "operation": "dense_relu_dense",
+      "inputs": {
+        "input": [
+          2,
+          -1
+        ],
+        "w1": [
+          [
+            3,
+            4
+          ],
+          [
+            -2,
+            1
+          ]
+        ],
+        "b1": [
+          1,
+          2
+        ],
+        "w2": [
+          [
+            2,
+            7
+          ],
+          [
+            -1,
+            5
+          ]
+        ],
+        "b2": [
+          -1,
+          4
+        ]
+      },
+      "expected": [
+        5,
+        1
+      ],
+      "abs_tol": 0,
+      "rel_tol": 0
+    },
+    {
+      "id": "frozen-dense-relu-b",
+      "operation": "dense_relu_dense",
+      "inputs": {
+        "input": [
+          0,
+          2
+        ],
+        "w1": [
+          [
+            3,
+            4
+          ],
+          [
+            -2,
+            1
+          ]
+        ],
+        "b1": [
+          1,
+          2
+        ],
+        "w2": [
+          [
+            2,
+            7
+          ],
+          [
+            -1,
+            5
+          ]
+        ],
+        "b2": [
+          -1,
+          4
+        ]
+      },
+      "expected": [
+        45,
+        15
+      ],
+      "abs_tol": 0,
+      "rel_tol": 0
     }
   ]
 }

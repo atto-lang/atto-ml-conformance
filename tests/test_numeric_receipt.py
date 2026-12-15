@@ -24,7 +24,34 @@ def candidate():
 
 class NumericReceiptTests(unittest.TestCase):
     def test_complete_candidate(self):
-        self.assertEqual(gate.validate(FIXTURES, candidate()), 5)
+        self.assertEqual(gate.validate(FIXTURES, candidate()), 7)
+
+    def test_exact_large_integer_boundary(self):
+        gate._compare(2**53, 2**53, 0, 0, "exact")
+        with self.assertRaisesRegex(ValueError, "numeric mismatch"):
+            gate._compare(2**53, 2**53 + 1, 0, 0, "exact")
+        with self.assertRaisesRegex(ValueError, "numeric mismatch"):
+            gate._compare(2**53, 2**53 + 1, 0.5, 0, "exact")
+        gate._compare(2**53, 2**53 + 1, 1, 0, "exact")
+
+    def test_schema_and_backend_types(self):
+        fixture = copy.deepcopy(FIXTURES)
+        fixture["schema_version"] = True
+        with self.assertRaises(ValueError):
+            gate.validate(fixture, candidate())
+        data = candidate()
+        data["backend"] = []
+        with self.assertRaises(ValueError):
+            gate.validate(FIXTURES, data)
+
+    def test_frozen_dense_relu_reference(self):
+        cases = FIXTURES["cases"][-2:]
+        self.assertEqual(cases[0]["inputs"]["w1"], cases[1]["inputs"]["w1"])
+        for case in cases:
+            p = case["inputs"]
+            x, y = p["input"]
+            a, b = max(0, 3*x + 4*y + 1), max(0, -2*x + y + 2)
+            self.assertEqual(case["expected"], [2*a + 7*b - 1, -a + 5*b + 4])
 
     def test_missing_case(self):
         data = candidate()
